@@ -1,10 +1,7 @@
 # Spacecraft Attitude Dynamics — Final Projects 1 & 2
 
 This folder contains a complete, runnable MATLAB/Simulink implementation of the two
-course projects shown on the lecture slides, plus Python preview plots that show what
-the results look like before you even open MATLAB.
-
----
+course projects shown on the lecture slides of the Spacecraft Attitude Dynamics Projects from Beijing Institute of Technology.
 
 ## 1. What the assignment actually is
 
@@ -93,10 +90,6 @@ orbit subsystem with a 1/r³ gravity network, XYZ Graph, scopes, To Workspace bl
 saves the .slx, then tries to run it and produce the result figures. Units inside the
 models are **radians**; plots convert to degrees.
 
-**Python preview (no MATLAB needed):** `python_preview/` already contains the result
-figures and `expected_results.txt` produced by an independent Python implementation of
-the same equations — use them to check your MATLAB/Simulink output.
-
 ---
 
 ## 4. Verified expected results (computed independently in Python)
@@ -141,7 +134,7 @@ not small angles. If your instructor wants small librations, re-run with e.g.
 
 ---
 
-## 5. Notes and assumptions (worth one line in your report)
+## 5. Notes and assumptions
 
 * **Project 2, pitch equation:** the slide's second row reads
   `Iy·θ̈ = 3ω₀²(Iy−Ix)θ`, which would make the pitch motion *unstable*
