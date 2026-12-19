@@ -26,27 +26,10 @@ c=I_x+I_z-I_y=0,
 
 so the roll, pitch, and yaw equations decouple in the implementation. The numerical script overlays the numerical integration with analytical solutions for the decoupled case.
 
-## Repository structure
 
-```text
-spacecraft-attitude-project-2-gravity-gradient/
-├── README.md
-├── matlab/
-│   ├── build_project2_model.m
-│   ├── orbital_elements_to_state.m
-│   ├── orbit_deriv.m
-│   ├── params_project2.m
-│   ├── project2_deriv.m
-│   └── run_project2.m
-└── python_preview/
-    ├── expected_results.txt
-    ├── p2_librations.png
-    ├── p2_orbit_3d.png
-    └── p2_rates.png
 ```
 
-The preview directory contains reference plots and archived numerical results. The Python script that originally generated those previews was not part of the supplied archive and is therefore not included here.
-
+The preview directory contains reference plots and archived numerical results. 
 ## Requirements
 
 - MATLAB with standard ODE integration and plotting functionality.
@@ -119,7 +102,6 @@ The supplied reference output reports:
 - Yaw remains at **0°** for the selected zero initial yaw and rate.
 - Archived numerical/analytical mismatch: approximately **5.5 × 10⁻⁵ degrees** for roll and pitch.
 
-See [`python_preview/expected_results.txt`](python_preview/expected_results.txt) and the PNG previews for the detailed archived values and plots. These are supplied reference results, not a claim that the current MATLAB installation has been executed or independently revalidated as part of packaging.
 
 ## Modeling limitations
 
