@@ -23,30 +23,8 @@ Two Project 1 formulations are provided:
 
 The Simulink builder creates the slide-equation block model. The prebuilt `Project1_SpinStabilized.slx` model is also included.
 
-## Repository structure
 
-```text
-spacecraft-attitude-project-1-spin-stabilized/
-├── README.md
-├── matlab/
-│   ├── build_project1_model.m
-│   ├── Project1_SpinStabilized.slx
-│   ├── orbital_elements_to_state.m
-│   ├── params_project1.m
-│   ├── project1_deriv_full.m
-│   ├── project1_deriv_slide.m
-│   ├── quat_to_dcm.m
-│   ├── quat_to_euler321.m
-│   └── run_project1.m
-└── python_preview/
-    ├── expected_results.txt
-    ├── p1_angles_slide.png
-    ├── p1_attitude_full.png
-    ├── p1_body_rates.png
-    └── p1_orbit_3d.png
 ```
-
-The preview directory contains reference plots and archived numerical results. The Python script that originally generated those previews was not part of the supplied archive and is therefore not included here.
 
 ## Requirements
 
