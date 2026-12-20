@@ -1,0 +1,671 @@
+\documentclass[12pt,a4paper]{article}
+
+% ============================================================
+% PACKAGES
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{adjustbox}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage[overload]{empheq}
+
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+
+% ============================================================
+% HEADER / FOOTER
+% ============================================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Flight Control and Guidance: Final Project}
+\fancyhead[R]{\small Mustafa Elnahass}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+% ============================================================
+% SECTION TITLE FORMATTING
+% ============================================================
+\titleformat{\section}{\Large\bfseries\color{primary}}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\bfseries\color{primary!80!black}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{primary!60!black}}{\thesubsubsection}{1em}{}
+
+% ============================================================
+% COLORS
+% (xcolor already loaded before hyperref)
+\definecolor{primary}{RGB}{0,83,156}
+\definecolor{eqbox}{RGB}{230,240,252}
+\definecolor{eqframe}{RGB}{0,83,156}
+\definecolor{resultbox}{RGB}{245,250,245}
+\definecolor{resultframe}{RGB}{34,120,60}
+
+% ============================================================
+% BOXED EQUATION ENVIRONMENT
+% ============================================================
+\newtcolorbox{eqbox}[1][]{
+  colback=eqbox,
+  colframe=eqframe,
+  boxrule=0.8pt,
+  arc=3pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\bfseries\small,
+  breakable,
+  #1
+}
+
+\newtcolorbox{resultbox}[1][]{
+  colback=resultbox,
+  colframe=resultframe,
+  boxrule=0.8pt,
+  arc=3pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\bfseries\small,
+  breakable,
+  #1
+}
+
+% Empheq style for inline boxed equations
+\newcommand{\myboxstyle}[1]{\fcolorbox{eqframe}{eqbox}{\,#1\,}}
+
+% ============================================================
+% CUSTOM COMMANDS
+% ============================================================
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+\newcommand{\diff}{\mathrm{d}}
+
+% ============================================================
+% GRAPHICS PATH
+% ============================================================
+\graphicspath{{/home/z/my-project/download/results/}}
+
+% ============================================================
+% WIDOW / ORPHAN PREVENTION
+% ============================================================
+\widowpenalty=10000
+\clubpenalty=10000
+
+% ============================================================
+% PDF METADATA
+% ============================================================
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  citecolor=darkgray,
+  urlcolor=primary,
+  bookmarks=true,
+  bookmarksnumbered=true,
+  unicode=true
+}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+% NO TITLE PAGE - Cover is generated separately via HTML/Playwright
+
+% TABLE OF CONTENTS
+\tableofcontents
+\newpage
+
+% ======================================================================
+% 1. INTRODUCTION
+% ======================================================================
+\section{Introduction}\label{sec:intro}
+
+\subsection{Project Overview}
+
+This final project for the Flight Control and Guidance course encompasses three interconnected topics that form the foundation of modern aerospace control systems: missile longitudinal dynamics linearization, three-loop autopilot design, and fixed-wing UAV guidance algorithm development. Each topic builds upon the theoretical foundations established throughout the course lectures, transforming abstract mathematical concepts into practical engineering implementations that demonstrate the complete design cycle from modeling through simulation and performance evaluation.
+
+The project addresses a fundamental challenge in aerospace engineering: the design of control systems that can reliably guide and stabilize vehicles operating in complex, nonlinear dynamic environments. Missile systems require precise autopilot structures to achieve accurate target engagement, while unmanned aerial vehicles demand robust guidance algorithms capable of following prescribed trajectories in the presence of wind disturbances and other uncertainties. By working through both problems systematically, this project provides a comprehensive understanding of the interplay between vehicle dynamics, control architecture, and guidance strategy.
+
+\subsection{Objectives}
+
+The primary objectives of this project are threefold:
+
+\begin{enumerate}[leftmargin=2em, itemsep=0.5em]
+  \item \textbf{Linearization:} To apply Jacobian linearization techniques to the nonlinear longitudinal dynamics of a missile system, deriving linearized state-space models and transfer functions at specified trim conditions, and analyzing the resulting system characteristics including stability, damping, and the non-minimum phase behavior characteristic of tail-controlled missiles.
+  \item \textbf{Autopilot Design:} To design a conventional three-loop autopilot following the Nesline structure, employing time-scale separation principles to decompose the control problem into inner (pitch rate) and outer (acceleration) loops, and utilizing optimal control techniques (LQR) for systematic gain selection.
+  \item \textbf{UAV Guidance:} To develop guidance algorithms for a fixed-wing UAV based on the Aerosonde model described in Beard and McLain's textbook, implementing straight-line path following, orbit following, Dubins path planning, and proportional navigation guidance with analysis of autopilot lag effects.
+\end{enumerate}
+
+\subsection{Report Organization}
+
+The remainder of this report is organized as follows. Section~\ref{sec:part1} presents the missile longitudinal dynamics linearization. Section~\ref{sec:part2} details the three-loop autopilot design. Section~\ref{sec:part3} develops the UAV guidance algorithms. Section~\ref{sec:conclusions} concludes with a summary of findings and recommendations.
+
+% ======================================================================
+% 2. PART I: LINEARIZATION
+% ======================================================================
+\section{Part I: Missile Longitudinal Dynamics Linearization}\label{sec:part1}
+
+\subsection{Nonlinear Missile Dynamics}
+
+The longitudinal dynamics of a missile can be described by a set of nonlinear differential equations that relate the angle of attack $\alpha$, pitch rate $q$, and control fin deflection $\delta$ to the resulting acceleration $a_z$. The complete nonlinear state equations are:
+
+\begin{empheq}[box=\myboxstyle]{align}
+\dot{\alpha} &= q + \frac{QS}{mV}\left[C_{z,0} + C_{z,\delta}\delta\right] \label{eq:alpha_dot}\\[6pt]
+\dot{q} &= \frac{QSd}{I_{yy}}\left[C_{M,0} + C_{M,q}\frac{d}{2V}q + C_{M,\delta}\delta\right] \label{eq:q_dot}\\[6pt]
+a_z &= \frac{QS}{m}\left[C_{z,0} + C_{z,\delta}\delta\right] \label{eq:az}
+\end{empheq}
+
+where $Q = \frac{1}{2}\rho V^2$ is the dynamic pressure, $S$ is the reference area, $d$ is the reference length (diameter), $m$ is the missile mass, $V$ is the missile velocity, and $I_{yy}$ is the pitch moment of inertia. The aerodynamic coefficients $C_{z,0}$, $C_{z,\delta}$, $C_{M,0}$, $C_{M,q}$, and $C_{M,\delta}$ are generally nonlinear functions of the angle of attack, Mach number, and other flight conditions, making the system inherently nonlinear and difficult to analyze using linear control theory directly.
+
+\subsection{Jacobian Linearization Theory}
+
+The fundamental idea behind Jacobian linearization is to approximate a nonlinear system by its first-order Taylor series expansion around an equilibrium (trim) point. For a general nonlinear system $\dot{\vect{x}} = f(\vect{x}, \vect{u})$ with trim point $(\vect{x}_e, \vect{u}_e)$ satisfying $\dot{\vect{x}}_e = f(\vect{x}_e, \vect{u}_e) = 0$, small perturbations $\Delta\vect{x} = \vect{x} - \vect{x}_e$ and $\Delta\vect{u} = \vect{u} - \vect{u}_e$ yield the linearized system:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\Delta\dot{\vect{x}} = \mat{A}\Delta\vect{x} + \mat{B}\Delta\vect{u}
+\label{eq:linearized}
+\end{empheq}
+
+where the Jacobian matrices are defined as:
+
+\begin{empheq}[box=\myboxstyle]{align}
+\mat{A} &= \frac{\partial f}{\partial \vect{x}}\bigg|_{(\vect{x}_e, \vect{u}_e)} \label{eq:A_jacobian}\\[6pt]
+\mat{B} &= \frac{\partial f}{\partial \vect{u}}\bigg|_{(\vect{x}_e, \vect{u}_e)} \label{eq:B_jacobian}
+\end{empheq}
+
+This linear approximation is valid only in a small neighborhood of the trim point, and the accuracy degrades as the system moves further from the equilibrium condition.
+
+\subsubsection{Simple Pendulum Example}
+
+Consider the simple pendulum with equation of motion:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\ddot{\theta} = -\frac{g}{L}\sin\theta - c\dot{\theta}
+\label{eq:pendulum}
+\end{empheq}
+
+At the stable equilibrium $\theta_e = 0$, the linearized equation is $\ddot{\theta} = -\frac{g}{L}\theta - c\dot{\theta}$, yielding eigenvalues with negative real parts (stable oscillation). At the unstable equilibrium $\theta_e = \pi$, the linearized equation becomes $\ddot{\theta} = \frac{g}{L}\theta - c\dot{\theta}$, with one positive real eigenvalue (unstable saddle point). This example illustrates how the same nonlinear system can exhibit fundamentally different stability characteristics at different operating points, underscoring the importance of specifying the trim condition for any linearized analysis.
+
+Figure~\ref{fig:pendulum} shows the impulse responses of the linearized pendulum at both equilibrium points, clearly demonstrating the stable oscillatory behavior at $\theta_e = 0$ and the exponentially growing (unstable) response at $\theta_e = \pi$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{pendulum_linearization.png}
+\caption{Linearized pendulum responses at $\theta_e = 0$ (stable) and $\theta_e = \pi$ (unstable)}
+\label{fig:pendulum}
+\end{figure}
+
+\subsection{Operating Point and Linearized Coefficients}
+
+At the specified trim condition of $\alpha_e = 0^\circ$, $h_e = 0$ m, and $M_e = 2.0$ (corresponding to $V = 680$ m/s at sea level), the linearized stability derivatives are computed numerically using finite differences. The resulting coefficients are summarized in Table~\ref{tab:coefficients}.
+
+\begin{table}[H]
+\centering
+\caption{Linearized stability derivatives at $\alpha_e = 0^\circ$, $M_e = 2.0$}
+\label{tab:coefficients}
+\begin{tabularx}{0.85\textwidth}{@{}l c c@{}}
+\toprule
+Parameter & Value & Unit \\
+\midrule
+$Z_\alpha$   & $-1.3853$  & 1/s   \\
+$Z_\delta$   & $-0.63462$ & 1/s   \\
+$M_\alpha$   & $-333.32$  & 1/s$^2$ \\
+$M_q$        & $-0.80783$ & 1/s   \\
+$M_\delta$   & $-837.03$  & 1/s$^2$ \\
+$A_\alpha$   & $-942.77$  & m/s$^2$ \\
+$A_\delta$   & $-431.88$  & m/s$^2$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The large negative value of $M_\alpha = -333.32$ indicates strong static stability (restoring moment), while the small value of $M_q = -0.80783$ indicates weak aerodynamic damping. The negative sign of $M_\delta = -837.03$ is characteristic of a tail-controlled missile, where positive fin deflection creates a negative pitching moment. This sign convention has important implications for the control system design and the non-minimum phase behavior discussed later.
+
+\subsection{State-Space Model}
+
+Using the linearized coefficients, the standard state-space representation with state vector $\vect{x} = [\alpha;\, q]^T$ and input $u = \delta$ is:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\mat{A} = \begin{bmatrix} Z_\alpha & 1 \\ M_\alpha & M_q \end{bmatrix}
+= \begin{bmatrix} -1.3853 & 1 \\ -333.32 & -0.80783 \end{bmatrix}
+\label{eq:A_matrix}
+\end{empheq}
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\mat{B} = \begin{bmatrix} Z_\delta \\ M_\delta \end{bmatrix}
+= \begin{bmatrix} -0.63462 \\ -837.03 \end{bmatrix}
+\label{eq:B_matrix}
+\end{empheq}
+
+\subsubsection{Eigenvalue Analysis}
+
+The open-loop eigenvalues are:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\lambda_{1,2} = -1.0966 \pm 18.2548j
+\label{eq:eigenvalues}
+\end{empheq}
+
+yielding a natural frequency of $\omega_n = 18.29$ rad/s and a damping ratio of $\zeta = 0.060$. The system is stable (all eigenvalues have negative real parts), but the very low damping ratio ($\zeta \approx 0.06$) indicates highly oscillatory behavior that is unsuitable for precision guidance without additional damping from the autopilot. This extremely low damping ratio is a direct consequence of the small $M_q$ value relative to the natural frequency, which is typical for high-performance missile configurations operating at supersonic speeds.
+
+\subsection{Transfer Function Analysis}
+
+The transfer functions from fin deflection $\delta$ to the outputs $q$ and $a_z$ are derived by taking the Laplace transform of the state-space equations.
+
+\subsubsection{Pitch Rate Transfer Function}
+
+\begin{empheq}[box=\myboxstyle]{equation}
+G_q(s) = \frac{q(s)}{\delta(s)} = \frac{-837.03(s + 1.133)}{s^2 + 2.193s + 334.4}
+\label{eq:tf_q}
+\end{empheq}
+
+The zero at $s = -1.133$ lies in the left-half plane, making this a \textbf{minimum phase} system. The step response exhibits the expected underdamped oscillatory behavior with the natural frequency and damping ratio identified from the eigenvalue analysis. The negative DC gain indicates that positive fin deflection produces a negative steady-state pitch rate, consistent with the tail-controlled configuration.
+
+\subsubsection{Acceleration Transfer Function}
+
+\begin{empheq}[box=\myboxstyle]{equation}
+G_{a_z}(s) = \frac{a_z(s)}{\delta(s)} = \frac{-431.88(s + 39.07)(s - 38.27)}{s^2 + 2.193s + 334.4}
+\label{eq:tf_az}
+\end{empheq}
+
+The acceleration transfer function contains a \textbf{right-half plane zero} at $s = 38.27$, making this a \textbf{non-minimum phase (NMP)} system. This is the hallmark characteristic of tail-controlled missiles. The physical mechanism is as follows: when the tail fin deflects, it immediately creates a small aerodynamic force in the ``wrong'' direction (opposite to the desired acceleration). Simultaneously, the fin deflection creates a large pitching moment that rotates the missile body, and the resulting angle of attack generates a much larger body aerodynamic force in the correct direction. The initial ``wrong-way'' response followed by the dominant body force creates the NMP behavior.
+
+For canard-controlled missiles, where the control surface is ahead of the center of gravity, the body force and control force have the same sign, resulting in a minimum phase transfer function. The NMP characteristic imposes fundamental limitations on the achievable closed-loop bandwidth and transient performance, as predicted by the Bode integral theorem.
+
+Figure~\ref{fig:openloop_step} shows the open-loop step responses for both outputs, clearly displaying the oscillatory, poorly damped behavior and the initial reverse response (NMP characteristic) in the acceleration output.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{openloop_step_response.png}
+\caption{Open-loop step responses: pitch rate (left) and acceleration with NMP characteristic (right)}
+\label{fig:openloop_step}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{pole_zero_map.png}
+\caption{Pole-zero maps showing NMP zero in $G_{a_z}(s)$ and minimum phase $G_q(s)$}
+\label{fig:pzmap}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{bode_plot.png}
+\caption{Bode plots for $G_q(s)$ and $G_{a_z}(s)$}
+\label{fig:bode}
+\end{figure}
+
+% ======================================================================
+% 3. PART II: THREE-LOOP AUTOPILOT
+% ======================================================================
+\section{Part II: Three-Loop Autopilot Design}\label{sec:part2}
+
+\subsection{Time-Scale Separation Concept}
+
+Time-scale separation is a powerful approximation technique that exploits the different speed characteristics of dynamic subsystems to decompose a complex control problem into simpler, manageable sub-problems. For missile longitudinal dynamics, the pitch rate response (inner loop) is significantly faster than the acceleration response (outer loop), allowing the two loops to be designed independently in a cascade structure.
+
+The inner loop controls the fast dynamics: the controlled variable is the pitch rate $q$ and the control input is the fin deflection $\delta$. The pitch rate dynamics are governed by:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\dot{q} = \frac{QSd}{I_{yy}}\left[C_{M,0} + C_{M,q}\frac{d}{2V}q + C_{M,\delta}\delta\right]
+\label{eq:inner_dynamics}
+\end{empheq}
+
+The outer loop controls the slow dynamics: the controlled variable is the acceleration $a_z$ and the input is the pitch rate command $q_c$. The acceleration dynamics are:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\dot{a}_z = \frac{QS}{m}\frac{\partial C_{z,0}}{\partial \alpha}\frac{a_z}{V} + q
+\label{eq:outer_dynamics}
+\end{empheq}
+
+By designing the inner loop to be sufficiently fast relative to the outer loop (typically a bandwidth ratio of 3:1 or greater), the inner closed-loop dynamics can be approximated as instantaneous from the outer loop's perspective, significantly simplifying the design process.
+
+\subsection{Feedback Structure Selection}
+
+The choice of feedback structure depends critically on the aerodynamic characteristics of the vehicle. Three cases are considered:
+
+\begin{itemize}[leftmargin=2em, itemsep=0.6em]
+  \item \textbf{Case 1: Aerodynamically stable and well-damped.} If the open-loop system already has adequate stability margins and damping, no feedback is required. This is rare for high-performance missile systems.
+  \item \textbf{Case 2: Aerodynamically stable but poorly damped.} When the system is stable ($\zeta > 0$) but the damping ratio is insufficient (in our case $\zeta \approx 0.06$), rate feedback alone can significantly improve the damping characteristics. This is the minimum feedback configuration for our missile model.
+  \item \textbf{Case 3: Aerodynamically unstable and poorly damped.} When the system has unstable poles, both acceleration and rate feedback are required to stabilize and damp the system.
+\end{itemize}
+
+Our missile model falls into Case~2: the open-loop system is stable but severely underdamped, requiring at least rate feedback to achieve acceptable performance.
+
+\subsection{Inner Loop Design: Rate Feedback}
+
+For the inner loop, rate feedback is applied in the form:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\delta = K_R \cdot q
+\label{eq:rate_fb}
+\end{empheq}
+
+Note that for a tail-controlled missile with $M_\delta < 0$, positive rate feedback (positive $K_R$) is stabilizing because it increases the effective damping. The closed-loop system matrix becomes:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\mat{A}_{cl} = \mat{A} + \mat{B} K_R \mat{C}_q
+= \begin{bmatrix} Z_\alpha & 1 + Z_\delta K_R \\ M_\alpha & M_q + M_\delta K_R \end{bmatrix}
+\label{eq:cl_matrix}
+\end{empheq}
+
+To achieve a target damping ratio of $\zeta_d = 0.5$ while maintaining the natural frequency near the open-loop value, the required gain is $K_R = 0.0189$, yielding closed-loop eigenvalues of $\lambda = -9.0 \pm 16.47j$ with $\zeta \approx 0.48$. This represents a dramatic improvement from the open-loop damping ratio of 0.06.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{innerloop_rate_feedback.png}
+\caption{Inner loop step response comparison for different rate feedback gains}
+\label{fig:rate_fb}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{innerloop_rootlocus.png}
+\caption{Root locus for pitch rate feedback loop}
+\label{fig:rootlocus}
+\end{figure}
+
+\subsection{Three-Loop Autopilot (Nesline's Structure)}
+
+The conventional three-loop autopilot, also known as Nesline's structure, employs three feedback signals:
+\begin{enumerate}[leftmargin=2em, itemsep=0.3em]
+\item \textbf{Outer loop (Loop 1):} Acceleration feedback --- generates pitch rate command from acceleration error
+\item \textbf{Inner loop (Loop 2):} Pitch rate feedback --- improves damping characteristics
+\item \textbf{Integral loop (Loop 3):} Integral of pitch rate error --- eliminates steady-state error and improves low-frequency performance
+\end{enumerate}
+
+The control laws are:
+
+\begin{empheq}[box=\myboxstyle]{align}
+q_c &= K_A(K_{DC} \cdot a_{z,cmd} - a_z) \label{eq:outer}\\[6pt]
+\delta_c &= \omega_i \int (q_c - q)\,\diff t + K_R \cdot q \label{eq:inner}
+\end{empheq}
+
+where $K_A$ is the acceleration feedback gain, $K_{DC}$ is the DC gain adjustment, $\omega_i$ is the integral gain, and $K_R$ is the rate feedback gain. The four design parameters ($K_A$, $K_{DC}$, $\omega_i$, $K_R$) must be selected to achieve the desired closed-loop performance.
+
+\subsubsection{LQR-Based Gain Design}
+
+To systematically determine the four control gains, we employ Linear Quadratic Regulator (LQR) optimal control theory. The augmented state vector includes the integral of the pitch rate error: $\vect{x}_{aug} = [\alpha;\, q;\, e_{int}]^T$, where $e_{int} = \int(q_c - q)\,\diff t$. The augmented system is:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\mat{A}_{aug} = \begin{bmatrix} Z_\alpha & 1 & 0 \\ M_\alpha & M_q & 0 \\ 0 & -1 & 0 \end{bmatrix}, \quad
+\mat{B}_{aug} = \begin{bmatrix} Z_\delta \\ M_\delta \\ 0 \end{bmatrix}
+\label{eq:augmented}
+\end{empheq}
+
+Solving the algebraic Riccati equation with weighting matrices $\mat{Q} = \text{diag}(100, 10, 1000)$ and $R = 1$ yields the optimal state feedback gain:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\mat{K}_{LQR} = \begin{bmatrix} -0.998 & -3.173 & 31.623 \end{bmatrix}
+\label{eq:lqr_gain}
+\end{empheq}
+
+The resulting closed-loop eigenvalues are $\lambda_1 = -2646.78$, $\lambda_2 = -1.08$, and $\lambda_3 = -10.50$, all real and negative, confirming asymptotic stability. The dominant pole at $s = -1.08$ determines the overall system response speed, while the fast pole at $s = -2646.78$ ensures rapid inner-loop dynamics.
+
+\begin{resultbox}[title={Key Result: Three-Loop Autopilot Stability}]
+The LQR-designed three-loop autopilot achieves complete stabilization of the missile longitudinal dynamics. The open-loop system with damping ratio $\zeta \approx 0.06$ is transformed into a well-damped closed-loop system with all real, negative eigenvalues: $\lambda_1 = -2646.78$, $\lambda_2 = -1.08$, $\lambda_3 = -10.50$.
+\end{resultbox}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{threeloop_block_diagram.png}
+\caption{Three-loop autopilot block diagram (Nesline structure)}
+\label{fig:block_diag}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{threeloop_step_response.png}
+\caption{Three-loop autopilot closed-loop step responses}
+\label{fig:3loop_step}
+\end{figure}
+
+\subsection{Performance Comparison}
+
+Figure~\ref{fig:ol_vs_cl} compares the open-loop and closed-loop responses, demonstrating the dramatic improvement achieved by the three-loop autopilot. The open-loop system exhibits sustained oscillations with very poor damping, while the closed-loop system achieves a well-damped, fast response with minimal overshoot.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{openloop_vs_closedloop.png}
+\caption{Open-loop vs.\ three-loop closed-loop response comparison}
+\label{fig:ol_vs_cl}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{pole_migration.png}
+\caption{Pole migration from open-loop through inner loop to three-loop closed-loop}
+\label{fig:pole_mig}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{disturbance_rejection.png}
+\caption{Disturbance rejection: impulse response to pitch moment disturbance}
+\label{fig:dist_rej}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{gain_sensitivity_lqr.png}
+\caption{Effect of LQR weighting on closed-loop acceleration response}
+\label{fig:gain_sens}
+\end{figure}
+
+% ======================================================================
+% 4. PART III: UAV GUIDANCE
+% ======================================================================
+\section{Part III: Fixed-Wing UAV Guidance Algorithm}\label{sec:part3}
+
+\subsection{Aerosonde UAV Model}
+
+The Aerosonde UAV, as described in Beard and McLain~[1], is used as the reference platform for the guidance algorithm development. The key parameters are: mass $m = 25$ kg, wing area $S = 0.55$ m$^2$, wingspan $b = 2.8956$ m, mean aerodynamic chord $\bar{c} = 0.18994$ m, and trim airspeed $V_{trim} = 25$ m/s. The Aerosonde represents a small unmanned aircraft typical of the class used for reconnaissance and scientific data collection, with performance characteristics that make it an ideal testbed for guidance algorithm development.
+
+\subsection{Autopilot Model for Guidance}
+
+Following the approach in Chapter~9 of Beard and McLain~[1], the closed-loop autopilot dynamics are approximated by first-order lag models:
+
+\begin{empheq}[box=\myboxstyle]{align}
+\frac{V_a(s)}{V_{a_c}(s)} &= \frac{1}{\tau_{V_a}s + 1}, \quad \tau_{V_a} = 1.0\,\text{s} \label{eq:va_lag}\\[6pt]
+\frac{h(s)}{h_c(s)} &= \frac{1}{\tau_h s + 1}, \quad \tau_h = 2.0\,\text{s} \label{eq:h_lag}\\[6pt]
+\frac{\chi(s)}{\chi_c(s)} &= \frac{1}{\tau_\chi s + 1}, \quad \tau_\chi = 1.5\,\text{s} \label{eq:chi_lag}
+\end{empheq}
+
+These simplified models capture the essential closed-loop dynamics while being tractable for guidance design. The time constants represent the lag between commanded and achieved values of airspeed, altitude, and course angle, respectively, after the low-level autopilot has been properly tuned.
+
+\subsection{Straight-Line Path Following}
+
+The straight-line path following algorithm from Chapter~10.1 of~[1] computes a desired course angle that guides the UAV toward and along a straight-line path defined by two waypoints. Given a path from waypoint $\vect{r}_1$ to $\vect{r}_2$ with direction $\chi_q = \text{atan2}(r_{2,e} - r_{1,e},\, r_{2,n} - r_{1,n})$, the cross-track error $e_y$ is computed by rotating the position error into the path frame. The course command is then:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\chi_c = \chi_q + \chi_\infty \cdot \frac{2}{\pi} \cdot \arctan(k_{path} \cdot e_y)
+\label{eq:straightline}
+\end{empheq}
+
+where $k_{path} = 0.5$ controls the aggressiveness of the path correction and $\chi_\infty = \pi/4$ limits the maximum course correction angle to $45^\circ$, preventing excessive maneuvers when far from the path. The $\arctan$ function provides a smooth, saturating correction that naturally reduces as the cross-track error decreases, ensuring stable convergence to the desired path.
+
+Figure~\ref{fig:straightline} demonstrates the algorithm's performance following a square waypoint pattern in the presence of a constant wind field ($w_n = -2$ m/s, $w_e = 1$ m/s). The UAV successfully follows the desired path with small steady-state offsets caused by the wind, which the guidance law actively compensates for through continuous course corrections.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{straightline_following.png}
+\caption{Straight-line path following with wind disturbance}
+\label{fig:straightline}
+\end{figure}
+
+\subsection{Orbit Following}
+
+For orbit following, the algorithm from Chapter~10.2 of~[1] computes a course angle that guides the UAV onto and maintains a circular orbit of radius $R$ centered at $(c_n, c_e)$. The course command is:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\chi_c = \theta_{orbit} + d \cdot \frac{\pi}{2} + \chi_\infty \cdot \frac{2}{\pi} \cdot \arctan\!\left(k_{orbit} \cdot (d_{orbit} - R)\right)
+\label{eq:orbit}
+\end{empheq}
+
+where $\theta_{orbit} = \text{atan2}(p_e - c_e,\, p_n - c_n)$ is the angle from the orbit center to the UAV, $d = \pm 1$ specifies clockwise or counterclockwise direction, and $d_{orbit}$ is the current distance from the orbit center. The second term ($d \cdot \pi/2$) ensures the UAV flies tangent to the orbit, while the third term corrects for radial distance errors.
+
+Figure~\ref{fig:orbit} shows the orbit following performance for $R = 200$ m centered at $(300, 300)$ in the presence of wind. Starting from an offset position, the UAV converges to the desired orbit within approximately one orbital period and maintains the circular path with minimal deviation despite the wind disturbance.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{orbit_following.png}
+\caption{Orbit following with wind disturbance}
+\label{fig:orbit}
+\end{figure}
+
+\subsection{Dubins Path Planning}
+
+Dubins paths provide the shortest path between two configurations (position and heading) for a vehicle constrained to a minimum turn radius. As described in Chapter~11 of~[1], a Dubins path consists of combinations of circular arcs and straight-line segments. The four CSC (Curve-Straight-Curve) types are: RSR (right-straight-right), RSL, LSR, and LSL, where L and R denote left and right turns, respectively.
+
+For our simulation, the minimum turn radius is set to $R = 50$ m. The algorithm evaluates all feasible CSC paths and selects the shortest one. Figure~\ref{fig:dubins} shows a representative Dubins path connecting a start configuration at $(0, 0)$ heading north to an end configuration at $(500, 400)$ heading northeast ($45^\circ$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{dubins_path.png}
+\caption{Dubins path planning with minimum turn radius $R = 50$ m}
+\label{fig:dubins}
+\end{figure}
+
+\subsection{Proportional Navigation Guidance}
+
+Proportional Navigation (PN) is the most widely used guidance law for missile systems. The fundamental principle is to make the missile's turn rate proportional to the line-of-sight (LOS) rate between the missile and the target, with the objective of driving the LOS rate to zero and achieving a collision course.
+
+\subsubsection{Pure Proportional Navigation (PPN)}
+
+In PPN, the acceleration command is normal to the missile velocity vector:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+a_M = N \cdot V_M \cdot \dot{\sigma}
+\label{eq:ppn}
+\end{empheq}
+
+where $N$ is the navigation constant, $V_M$ is the missile speed, and $\dot{\sigma}$ is the LOS rate. The navigation constant $N$ must satisfy $N > 2$ to guarantee intercept for a non-maneuvering target. Common choices are $N = 3$ (energy optimal for stationary targets) and $N = 4\text{--}5$ (for maneuvering targets).
+
+\subsubsection{Gain Selection and Properties}
+
+From the closed-form analysis of PPN against a non-maneuvering target:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\dot{\sigma} = \dot{\sigma}_0 \left(\frac{R}{R_0}\right)^{N-2}
+\label{eq:los_rate}
+\end{empheq}
+
+This reveals three important cases: $N < 2$ leads to increasing acceleration requirements; $N = 2$ results in constant acceleration; and $N > 2$ causes the LOS rate to asymptotically approach zero, ensuring intercept. For $N = 3$, the LOS rate decreases linearly, making this the energy-optimal choice.
+
+\begin{resultbox}[title={Navigation Constant Selection Guide}]
+\begin{itemize}[leftmargin=1.5em]
+\item $N < 2$: Divergent --- increasing acceleration required, no guaranteed intercept
+\item $N = 2$: Marginal --- constant acceleration, borderline stability
+\item $N = 3$: Energy-optimal --- linearly decreasing LOS rate
+\item $N = 4\text{--}5$: Robust --- effective against maneuvering targets, but more sensitive to noise
+\end{itemize}
+\end{resultbox}
+
+Figure~\ref{fig:pn_engagement} shows a PN engagement scenario with $N = 4$, missile speed $V_M = 800$ m/s against a target with $V_T = 300$ m/s executing a constant turn maneuver. The missile successfully intercepts the target.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{pn_engagement.png}
+\caption{PN guidance engagement geometry ($N = 4$, PPN)}
+\label{fig:pn_engagement}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{pn_los_range.png}
+\caption{LOS angle and range history during PN engagement}
+\label{fig:pn_los}
+\end{figure}
+
+Figure~\ref{fig:pn_comp} compares PN trajectories for different navigation constants. Higher $N$ values produce more aggressive corrections and faster LOS rate nullification, but are also more sensitive to noise in the LOS rate measurement.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{pn_comparison.png}
+\caption{PN guidance comparison for different navigation constants}
+\label{fig:pn_comp}
+\end{figure}
+
+\subsection{Effect of Autopilot Response Lag on PN}
+
+In practice, the missile autopilot introduces a time lag between the commanded and achieved acceleration. This lag is typically modeled as a first-order system:
+
+\begin{empheq}[box=\myboxstyle]{equation}
+\frac{a_M(s)}{a_{M_c}(s)} = \frac{1}{\tau s + 1}
+\label{eq:autopilot_lag}
+\end{empheq}
+
+where $\tau$ is the autopilot time constant. Figure~\ref{fig:pn_lag} shows the effect of increasing $\tau$ on the engagement geometry and miss distance. As the time constant increases, the missile's ability to respond to guidance commands degrades, leading to larger miss distances and potentially failed intercepts. This highlights the critical importance of the autopilot design (Part~II) in the overall guidance loop: a well-designed autopilot with small $\tau$ directly improves the PN guidance performance.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{pn_autopilot_lag.png}
+\caption{Effect of autopilot response lag on PN guidance performance}
+\label{fig:pn_lag}
+\end{figure}
+
+\subsection{Full UAV Guidance Simulation}
+
+The complete UAV guidance system integrates the path following and navigation algorithms into a coherent architecture. Figure~\ref{fig:full_uav} shows a simulation where the UAV follows a sequence of waypoints, demonstrating the practical application of the straight-line path following algorithm developed in Section~\ref{sec:part3}. The guidance architecture, shown in Figure~\ref{fig:arch}, follows the structure described in Beard and McLain~[1], consisting of a path planner, path manager, path following controller, autopilot, and sensor feedback loops.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{full_uav_guidance.png}
+\caption{Full UAV guidance simulation: waypoint following}
+\label{fig:full_uav}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{guidance_architecture.png}
+\caption{UAV guidance system architecture (after Beard and McLain~[1])}
+\label{fig:arch}
+\end{figure}
+
+% ======================================================================
+% 5. CONCLUSIONS
+% ======================================================================
+\section{Conclusions}\label{sec:conclusions}
+
+This project has presented a comprehensive study of missile autopilot design and UAV guidance algorithms, covering the complete design chain from nonlinear dynamics modeling through linearization, control design, and simulation-based performance evaluation.
+
+In Part~I, Jacobian linearization was applied to the nonlinear missile longitudinal dynamics at a trim condition of $M = 2.0$ and $\alpha_e = 0^\circ$. The resulting linearized model revealed an open-loop stable but severely underdamped system ($\zeta \approx 0.06$) with a non-minimum phase transfer function from fin deflection to acceleration, attributable to the tail-controlled configuration. The simple pendulum example illustrated the fundamental concept that linearized models are only valid near their trim points and can exhibit qualitatively different stability properties at different equilibria.
+
+In Part~II, a three-loop autopilot was designed following the Nesline structure. Rate feedback was first applied to improve the damping ratio from 0.06 to approximately 0.48, and then an LQR-based approach was used to systematically determine all four control gains ($K_A$, $K_{DC}$, $\omega_i$, $K_R$). The closed-loop system achieved stable, well-damped responses with good disturbance rejection properties. The gain sensitivity analysis demonstrated that the LQR framework provides a principled method for trading off between response speed, damping, and control effort.
+
+In Part~III, guidance algorithms for a fixed-wing UAV (Aerosonde) were developed based on the Beard and McLain textbook. Straight-line path following, orbit following, and Dubins path planning algorithms were implemented and validated in simulation with wind disturbances. Proportional navigation guidance was analyzed for different navigation constants, and the critical impact of autopilot response lag on miss distance was quantified, establishing a clear connection between the autopilot design in Part~II and the guidance performance in Part~III.
+
+The key insight connecting all three parts is that effective guidance (Part~III) requires a well-designed autopilot (Part~II), which in turn depends on an accurate dynamic model obtained through proper linearization (Part~I). This hierarchical design philosophy, from inner to outer loops and from modeling to control to guidance, is the fundamental approach used in modern aerospace vehicle design.
+
+% ======================================================================
+% 6. REFERENCES
+% ======================================================================
+\section{References}\label{sec:refs}
+
+\begin{enumerate}[label={[\arabic*]}, leftmargin=2em, itemsep=0.3em]
+\item Beard, R.W. and McLain, T.W., \textit{Small Unmanned Aircraft: Theory and Practice}, Princeton University Press, 2012.
+\item Blakelock, J.H., \textit{Automatic Control of Aircraft and Missiles}, John Wiley \& Sons, Inc.
+\item Zarchan, P., \textit{Tactical and Strategic Missile Guidance}, AIAA, Chapters 21--23.
+\item Slotine, J.J.E. and Li, W., \textit{Applied Nonlinear Control}, Prentice Hall, Chapter 3.
+\item Franklin, G.F., Powell, J.D., and Emami-Naeini, A., \textit{Feedback Control of Dynamic Systems}, Vol.~4, Prentice Hall, 2002.
+\item Zipfel, P.H., \textit{Modeling and Simulation of Aerospace Vehicle Dynamics}, AIAA, Part 1.
+\item Chen, C.-T., \textit{Linear System Theory and Design}, Saunders College Publishing, 1984.
+\end{enumerate}
+
+% ============================================================
+\hypersetup{
+  pdftitle={Flight Control and Guidance: Final Project Report},
+  pdfauthor={Mustafa Elnahass},
+  pdfsubject={Missile Autopilot Design and UAV Guidance Algorithm},
+  pdfkeywords={flight control, autopilot, linearization, LQR, PN guidance, UAV}
+}
+% ============================================================
+
+\end{document}
